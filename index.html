@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TBA Scan Sheet</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* Layout: one full-width card per TBA, stacked for thumb scrolling; QR always black-on-white for scanners */
+:root{
+  --bg:#eef1f3; --surface:#ffffff; --fg:#14181c; --muted:#5d6872; --line:#d5dbe0; --accent:#1f6feb; --ok:#1a7f45; --ok-bg:#e3f4ea;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace; --sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111417;--surface:#1b2025;--fg:#e8edf1;--muted:#93a0ab;--line:#2c343b;--accent:#6ea8fe;--ok:#5cd18e;--ok-bg:#16301f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111417;--surface:#1b2025;--fg:#e8edf1;--muted:#93a0ab;--line:#2c343b;--accent:#6ea8fe;--ok:#5cd18e;--ok-bg:#16301f;color-scheme:dark}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;font-size:14px;background:var(--bg);color:var(--fg);font-family:var(--sans)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line);
+  padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.bar-in{max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:1rem;margin:0;font-weight:600;flex:1;min-width:0}
+.progress{font-family:var(--mono);font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.progress b{color:var(--ok)}
+.find{display:flex;gap:8px;width:100%}
+.find input{flex:1;min-width:0;font:500 1rem var(--mono);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.find input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.find button,.reset{font:600 .85rem var(--sans);padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.auto{display:flex;align-items:center;gap:8px;width:100%;font-size:.85rem;color:var(--muted)}
+.auto input{width:4.5em;font:500 1rem var(--mono);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.auto button{font:600 .85rem var(--sans);padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.auto button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.auto .left{font-family:var(--mono);font-variant-numeric:tabular-nums;margin-left:auto}
+.msg{font-size:.8rem;color:var(--muted);min-height:1em;width:100%;margin:0}
+main{padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+ol{list-style:none;margin:0 auto;padding:0;max-width:520px;display:grid;gap:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 14px 16px;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 120px);transition:border-color .2s}
+.card.hit{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.idx{font:700 1.1rem var(--mono);font-variant-numeric:tabular-nums}
+.idx small{font-weight:500;color:var(--muted);font-size:.8rem}
+.done{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted);cursor:pointer;padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
+.done input{width:18px;height:18px;accent-color:var(--ok);margin:0}
+.card.is-done .done{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.card.is-done .qr{opacity:.45}
+.qr{background:#fff;border-radius:8px;overflow:hidden;line-height:0}
+.qr svg{display:block;width:100%;height:auto;max-width:100%;shape-rendering:crispEdges}
+.tba{font:500 clamp(1.05rem,5.2vw,1.35rem) var(--mono);text-align:center;margin:12px 0 0;letter-spacing:.03em;overflow-wrap:anywhere}
+.tba b{font-weight:700;background:var(--bg);padding:0 3px;border-radius:4px}
+.foot{max-width:520px;margin:20px auto 0;display:flex;justify-content:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="bar-in">
+    <h1>TBA Scan Sheet</h1>
+    <span class="progress"><b id="doneCount">0</b> / 0 scanned</span>
+    <form class="find" id="find">
+      <input id="q" inputmode="numeric" autocomplete="off" placeholder="Last digits, e.g. 9738" aria-label="Find a TBA by its digits">
+      <button type="submit">Go</button>
+      <button type="button" id="next">Next unscanned</button>
+    </form>
+    <div class="auto">
+      <button type="button" id="autoBtn" aria-pressed="false">Auto scroll</button>
+      <label>every <input id="autoSec" type="number" inputmode="decimal" min="1" max="60" step="0.5" value="3" aria-label="Seconds per code"> sec</label>
+      <span class="left" id="autoLeft"></span>
+    </div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+  </div>
+</header>
+
+<main>
+<ol id="list">
+<li style="text-align:center;color:var(--muted);padding:40px 0">No TBAs on the list right now.</li>
+</ol>
+<div class="foot"><button class="reset" id="reset" type="button">Clear all Scanned marks</button></div>
+</main>
+
+<script>
+(function(){
+  var KEY='tba-scan-done-v1', done={};
+  try{done=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
+  var cards=[].slice.call(document.querySelectorAll('.card'));
+  var countEl=document.getElementById('doneCount'), msg=document.getElementById('msg');
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}}
+  function refresh(){var n=0;cards.forEach(function(c){var d=!!done[c.dataset.tba];c.classList.toggle('is-done',d);c.querySelector('input').checked=d;if(d)n++});countEl.textContent=n}
+  cards.forEach(function(c){c.querySelector('input').addEventListener('change',function(e){if(e.target.checked)done[c.dataset.tba]=1;else delete done[c.dataset.tba];save();refresh()})});
+  var cur=-1;
+  function go(c,fast){cards.forEach(function(x){x.classList.remove('hit')});c.classList.add('hit');cur=cards.indexOf(c);
+    // Scroll by the header's real height, so the card number is never hidden under it (it grew with Auto scroll, 2026-12-01).
+    var bar=document.querySelector('.bar').getBoundingClientRect().bottom;
+    window.scrollTo({top:Math.max(0,c.getBoundingClientRect().top+window.scrollY-bar-12),behavior:fast?'auto':'smooth'})}
+  // Arrow keys step through the codes (opener, 2026-11-28): Right or Down = next, Left or Up = previous.
+  // Starts from the highlighted card, else from the one at the top of the screen.
+  function atTop(){var best=0;cards.forEach(function(c,i){if(c.getBoundingClientRect().top<=window.innerHeight*0.35)best=i});return best}
+  document.addEventListener('keydown',function(e){
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    var t=e.target;if(t&&(t.tagName==='INPUT'&&t.type!=='checkbox'||t.tagName==='TEXTAREA'))return;
+    var step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(!step||!cards.length)return;
+    e.preventDefault();
+    var from=cur>=0&&cards[cur].classList.contains('hit')?cur:atTop()-(step>0?1:0);
+    go(cards[Math.max(0,Math.min(cards.length-1,from+step))],true);
+  });
+  document.getElementById('find').addEventListener('submit',function(e){
+    e.preventDefault();var q=document.getElementById('q').value.replace(/\s/g,'').toUpperCase();if(!q){msg.textContent='';return}
+    var m=cards.filter(function(c){return c.dataset.tba.indexOf(q)>-1});
+    var ends=m.filter(function(c){return c.dataset.tba.slice(-q.length)===q});if(ends.length)m=ends;
+    if(!m.length){msg.textContent='No TBA contains "'+q+'".';return}
+    msg.textContent=m.length>1?m.length+' matches. Showing the first; add more digits to narrow it.':'';go(m[0]);
+  });
+  document.getElementById('next').addEventListener('click',function(){
+    var c=cards.filter(function(c){return !done[c.dataset.tba]})[0];
+    if(c){msg.textContent='';go(c)}else msg.textContent='All codes are marked scanned.';
+  });
+  // Auto scroll (opener, 2026-12-01): steps to the next code every N seconds; N is saved on this phone.
+  // Starts from the highlighted card (or the one at the top), stops at the last code or when tapped again.
+  var SECKEY='tba-auto-sec-v1', autoBtn=document.getElementById('autoBtn'), secIn=document.getElementById('autoSec'), leftEl=document.getElementById('autoLeft'), timer=null, due=0;
+  try{var sv=parseFloat(localStorage.getItem(SECKEY));if(sv>=1&&sv<=60)secIn.value=sv}catch(e){}
+  function secs(){var v=parseFloat(secIn.value);return v>=1&&v<=60?v:3}
+  secIn.addEventListener('change',function(){secIn.value=secs();try{localStorage.setItem(SECKEY,secs())}catch(e){};if(timer)due=Date.now()+secs()*1000});
+  function stopAuto(text){clearInterval(timer);timer=null;autoBtn.classList.remove('on');autoBtn.textContent='Auto scroll';autoBtn.setAttribute('aria-pressed','false');leftEl.textContent='';if(text)msg.textContent=text}
+  function tick(){
+    var ms=due-Date.now();if(ms>0){leftEl.textContent='next in '+Math.ceil(ms/1000)+'s';return}
+    var i=(cur>=0&&cards[cur].classList.contains('hit')?cur:atTop()-1)+1;
+    if(i>=cards.length){stopAuto('Reached the last code.');return}
+    go(cards[i],true);due=Date.now()+secs()*1000;
+    if(i===cards.length-1){stopAuto('Reached the last code.');return}
+    leftEl.textContent='next in '+Math.ceil(secs())+'s';
+  }
+  autoBtn.addEventListener('click',function(){
+    if(timer){stopAuto();return}
+    if(!cards.length)return;msg.textContent='';
+    var start=cur>=0&&cards[cur].classList.contains('hit')?cur:atTop();
+    if(start>=cards.length-1)start=0;
+    go(cards[start],true);due=Date.now()+secs()*1000;
+    autoBtn.classList.add('on');autoBtn.textContent='Stop';autoBtn.setAttribute('aria-pressed','true');
+    timer=setInterval(tick,200);tick();
+  });
+  var armed=false;document.getElementById('reset').addEventListener('click',function(e){
+    if(!armed){armed=true;e.target.textContent='Tap again to clear all marks';setTimeout(function(){armed=false;e.target.textContent='Clear all Scanned marks'},4000);return}
+    done={};save();refresh();armed=false;e.target.textContent='Clear all Scanned marks';
+  });
+  refresh();
+  // keep the screen awake while scanning, where allowed
+  function wake(){try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(function(){})}catch(e){}}
+  wake();document.addEventListener('visibilitychange',function(){if(!document.hidden)wake()});
+})();
+</script>
+</body>
+</html>
